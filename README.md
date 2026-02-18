@@ -101,6 +101,11 @@ cd ecommerce_review_ranker
 pip install -r requirements.txt
 ```
 
+### Running the Streamlit Frontend
+```bash
+streamlit run app/streamlit_app.py
+```
+
 ### Running the Inference API
 ```bash
 uvicorn app.inference_api:app --reload
