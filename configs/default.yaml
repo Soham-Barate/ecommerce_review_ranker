@@ -1,0 +1,104 @@
+project:
+  name: ecommerce-review-ranker
+  version: "2.0.0"
+
+paths:
+  raw_dir: data/external
+  processed_dir: data/processed
+  duckdb_path: data/processed/reviews.duckdb
+  synthetic_fixture_path: data/synthetic/legacy_reviews.csv
+  artifacts_dir: artifacts
+  experiments_dir: experiments/runs
+
+data:
+  source_name: amazon_reviews_2023_all_beauty
+  source_url: https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw/review_categories/All_Beauty.jsonl.gz
+  license: "Public academic research dataset (McAuley Lab, UCSD — Amazon Reviews 2023)"
+  min_reviews_per_product: 8
+  max_products: 1500
+  max_reviews_per_product: 40
+  min_helpful_signal_products_ratio: 0.5
+  random_seed: 42
+  reference_date: "2023-10-01" # Fixed snapshot anchor right after dataset collection end (Sept 2023)
+
+quality_gates:
+  min_rows: 1000
+  min_products: 100
+  max_null_text_ratio: 0.01
+  max_duplicate_id_ratio: 0.0
+  min_english_ratio: 0.70
+  max_gibberish_ratio: 0.10
+  min_nonzero_helpful_ratio: 0.15
+
+preprocessing:
+  gibberish_quantile: 0.01
+  gibberish_floor: -4.5
+  langdetect_seed: 0
+  max_text_chars: 10000
+
+split:
+  strategy: group_by_product
+  train_size: 0.70
+  val_size: 0.15
+  test_size: 0.15
+  random_seed: 42
+
+features:
+  tfidf_max_features: 5000
+  tfidf_ngram_range: [1, 2]
+  tfidf_min_df: 3
+  tfidf_sublinear_tf: true
+  default_feature_set: text_plus_meta # Exposure-unbiased cold-start quality (excludes age & votes; full_cold_start evaluated in ablation)
+
+target:
+  name: helpful_votes
+  continuous_transform: log1p
+  grade_thresholds: [0, 1, 2, 5] # 0->0, 1->1, 2-4->2, >=5->3
+  binary_relevant_min_votes: 1
+
+pairwise:
+  max_pairs_per_product: 120
+  min_grade_diff: 1
+  random_seed: 42
+
+evaluation:
+  k_values: [5, 10]
+  bootstrap_samples: 500
+  confidence_level: 0.95
+  random_seed: 42
+
+models:
+  lightgbm_lambdamart:
+    n_estimators: 400
+    learning_rate: 0.03
+    num_leaves: 31
+    min_child_samples: 25
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.5
+    reg_lambda: 1.0
+    random_state: 42
+    early_stopping_rounds: 40
+  lightgbm_regressor:
+    n_estimators: 400
+    learning_rate: 0.03
+    num_leaves: 31
+    min_child_samples: 25
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.5
+    reg_lambda: 1.0
+    random_state: 42
+    early_stopping_rounds: 40
+  random_forest_pairwise:
+    n_estimators: 120
+    max_depth: 10
+    min_samples_leaf: 5
+    random_state: 42
+  logistic_pairwise:
+    C: 1.0
+    max_iter: 1000
+    random_state: 42
+  ridge_pointwise:
+    alpha: 10.0
+    random_state: 42
