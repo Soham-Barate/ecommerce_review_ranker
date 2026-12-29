@@ -1,5 +1,8 @@
 # Multi-stage hardened production container (Python 3.12-slim, non-root)
-FROM python:3.12-slim AS builder
+# Targets:
+#   runtime (default): lean API-only image (excludes streamlit/pillow/dev tools)
+#   dashboard: analytical Streamlit workbench image
+FROM python:3.12-slim AS api-builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -7,7 +10,6 @@ ENV PIP_NO_CACHE_DIR=1 \
 
 WORKDIR /build
 
-# libgomp1 required by LightGBM runtime; gcc only in builder if any wheel compiles
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
@@ -19,7 +21,11 @@ COPY pipelines ./pipelines
 
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install ".[dashboard]"
+    && /opt/venv/bin/pip install "."
+
+
+FROM api-builder AS dashboard-builder
+RUN /opt/venv/bin/pip install ".[dashboard]"
 
 
 FROM python:3.12-slim AS runtime
@@ -41,7 +47,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY --from=builder /opt/venv /opt/venv
+COPY --from=api-builder /opt/venv /opt/venv
 COPY --chown=appuser:appgroup configs ./configs
 COPY --chown=appuser:appgroup src ./src
 COPY --chown=appuser:appgroup app ./app
@@ -57,3 +63,13 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)" || exit 1
 
 CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-server-header"]
+
+
+FROM runtime AS dashboard
+USER root
+COPY --from=dashboard-builder /opt/venv /opt/venv
+USER appuser
+EXPOSE 8501
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)" || exit 1
+CMD ["streamlit", "run", "app/dashboard/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
