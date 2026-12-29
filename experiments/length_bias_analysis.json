@@ -1,0 +1,240 @@
+{
+  "dataset": "amazon_reviews_2023_all_beauty",
+  "test_rows": 3773,
+  "true_helpful_vs_word_count_rho": 0.2469,
+  "prod_model_vs_word_count_rho": 0.8108,
+  "short_vs_long_rates": {
+    "true_short_beats_long_rate": 0.1314,
+    "true_short_vs_long_pairs": 3707,
+    "model_short_ranks_above_long_rate": 0.0412,
+    "model_short_vs_long_pairs": 8136
+  },
+  "length_buckets": [
+    {
+      "bucket": "short_1_15",
+      "word_range": "0-15",
+      "n_reviews": 1592,
+      "share_of_reviews": 0.4219,
+      "nonzero_helpful_rate": 0.1388,
+      "mean_helpful_votes": 0.2569,
+      "p95_helpful_votes": 1.0,
+      "mean_pred_score": -0.0251,
+      "within_bucket_ndcg@5": 0.633101,
+      "within_bucket_pairwise_acc": 0.63009,
+      "within_bucket_rho": 0.198157,
+      "within_bucket_products": 205,
+      "share_of_model_top5": 0.1564
+    },
+    {
+      "bucket": "medium_16_40",
+      "word_range": "16-40",
+      "n_reviews": 1182,
+      "share_of_reviews": 0.3133,
+      "nonzero_helpful_rate": 0.2394,
+      "mean_helpful_votes": 0.6819,
+      "p95_helpful_votes": 3.0,
+      "mean_pred_score": -0.0053,
+      "within_bucket_ndcg@5": 0.613766,
+      "within_bucket_pairwise_acc": 0.499475,
+      "within_bucket_rho": -0.002472,
+      "within_bucket_products": 203,
+      "share_of_model_top5": 0.3244
+    },
+    {
+      "bucket": "long_41_100",
+      "word_range": "41-100",
+      "n_reviews": 755,
+      "share_of_reviews": 0.2001,
+      "nonzero_helpful_rate": 0.3298,
+      "mean_helpful_votes": 1.6212,
+      "p95_helpful_votes": 7.3,
+      "mean_pred_score": 0.0147,
+      "within_bucket_ndcg@5": 0.763315,
+      "within_bucket_pairwise_acc": 0.592238,
+      "within_bucket_rho": 0.19137,
+      "within_bucket_products": 163,
+      "share_of_model_top5": 0.3733
+    },
+    {
+      "bucket": "very_long_101_plus",
+      "word_range": "101-+",
+      "n_reviews": 244,
+      "share_of_reviews": 0.0647,
+      "nonzero_helpful_rate": 0.4959,
+      "mean_helpful_votes": 3.8238,
+      "p95_helpful_votes": 17.0,
+      "mean_pred_score": 0.0227,
+      "within_bucket_ndcg@5": 0.875931,
+      "within_bucket_pairwise_acc": 0.579513,
+      "within_bucket_rho": 0.240743,
+      "within_bucket_products": 56,
+      "share_of_model_top5": 0.1458
+    }
+  ],
+  "ablation": [
+    {
+      "model": "lightgbm_lambdamart",
+      "feature_set": "full_text_plus_meta",
+      "n_features": 38,
+      "ndcg@5": 0.541798,
+      "ndcg@10": 0.613105,
+      "pairwise_acc": 0.695865,
+      "spearman_true": 0.266413,
+      "pred_vs_word_count": 0.8108
+    },
+    {
+      "model": "lightgbm_lambdamart",
+      "feature_set": "no_direct_length",
+      "n_features": 33,
+      "ndcg@5": 0.560305,
+      "ndcg@10": 0.631303,
+      "pairwise_acc": 0.71994,
+      "spearman_true": 0.291228,
+      "pred_vs_word_count": 0.8942
+    },
+    {
+      "model": "lightgbm_lambdamart",
+      "feature_set": "no_length_or_proxies",
+      "n_features": 27,
+      "ndcg@5": 0.541115,
+      "ndcg@10": 0.607421,
+      "pairwise_acc": 0.707517,
+      "spearman_true": 0.275188,
+      "pred_vs_word_count": 0.8934
+    },
+    {
+      "model": "lightgbm_lambdamart",
+      "feature_set": "word_count_only",
+      "n_features": 1,
+      "ndcg@5": 0.528433,
+      "ndcg@10": 0.607564,
+      "pairwise_acc": 0.696657,
+      "spearman_true": 0.269792,
+      "pred_vs_word_count": 0.9537
+    },
+    {
+      "model": "lightgbm_lambdamart",
+      "feature_set": "rates_and_sentiment_only",
+      "n_features": 24,
+      "ndcg@5": 0.540904,
+      "ndcg@10": 0.613712,
+      "pairwise_acc": 0.70942,
+      "spearman_true": 0.278448,
+      "pred_vs_word_count": 0.8939
+    },
+    {
+      "model": "logistic_pairwise",
+      "feature_set": "full_text_plus_meta",
+      "n_features": 38,
+      "ndcg@5": 0.561568,
+      "ndcg@10": 0.627408,
+      "pairwise_acc": 0.731149,
+      "spearman_true": 0.307171,
+      "pred_vs_word_count": 0.9258
+    },
+    {
+      "model": "logistic_pairwise",
+      "feature_set": "no_direct_length",
+      "n_features": 33,
+      "ndcg@5": 0.558868,
+      "ndcg@10": 0.628985,
+      "pairwise_acc": 0.723015,
+      "spearman_true": 0.295076,
+      "pred_vs_word_count": 0.9123
+    },
+    {
+      "model": "logistic_pairwise",
+      "feature_set": "no_length_or_proxies",
+      "n_features": 27,
+      "ndcg@5": 0.558354,
+      "ndcg@10": 0.627656,
+      "pairwise_acc": 0.726581,
+      "spearman_true": 0.297824,
+      "pred_vs_word_count": 0.9083
+    },
+    {
+      "model": "logistic_pairwise",
+      "feature_set": "word_count_only",
+      "n_features": 1,
+      "ndcg@5": 0.52868,
+      "ndcg@10": 0.609284,
+      "pairwise_acc": 0.708883,
+      "spearman_true": 0.27825,
+      "pred_vs_word_count": 1.0
+    },
+    {
+      "model": "logistic_pairwise",
+      "feature_set": "rates_and_sentiment_only",
+      "n_features": 24,
+      "ndcg@5": 0.558166,
+      "ndcg@10": 0.634577,
+      "pairwise_acc": 0.723412,
+      "spearman_true": 0.290776,
+      "pred_vs_word_count": 0.9102
+    }
+  ],
+  "counterfactuals_production_lambdamart": [
+    {
+      "review_id": "cf_filler_repeated",
+      "word_count": 140,
+      "unique_word_ratio": 0.0643,
+      "specificity_cue_count": 0,
+      "raw_score": 0.0346
+    },
+    {
+      "review_id": "cf_concise_padded_with_neutral_tail",
+      "word_count": 74,
+      "unique_word_ratio": 0.7973,
+      "specificity_cue_count": 7,
+      "raw_score": 0.0346
+    },
+    {
+      "review_id": "cf_concise_specific",
+      "word_count": 26,
+      "unique_word_ratio": 0.9615,
+      "specificity_cue_count": 5,
+      "raw_score": 0.0111
+    },
+    {
+      "review_id": "cf_detailed_critical",
+      "word_count": 33,
+      "unique_word_ratio": 0.9394,
+      "specificity_cue_count": 8,
+      "raw_score": -0.0315
+    },
+    {
+      "review_id": "cf_short_generic",
+      "word_count": 5,
+      "unique_word_ratio": 1.0,
+      "specificity_cue_count": 0,
+      "raw_score": -0.0326
+    }
+  ],
+  "counterfactuals_logistic_rates_only": [
+    {
+      "review_id": "cf_filler_repeated",
+      "word_count": 140,
+      "raw_score": 1.6491
+    },
+    {
+      "review_id": "cf_concise_padded_with_neutral_tail",
+      "word_count": 74,
+      "raw_score": 0.3768
+    },
+    {
+      "review_id": "cf_detailed_critical",
+      "word_count": 33,
+      "raw_score": 0.1928
+    },
+    {
+      "review_id": "cf_concise_specific",
+      "word_count": 26,
+      "raw_score": -0.169
+    },
+    {
+      "review_id": "cf_short_generic",
+      "word_count": 5,
+      "raw_score": -1.064
+    }
+  ]
+}

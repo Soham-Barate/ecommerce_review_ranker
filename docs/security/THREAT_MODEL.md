@@ -14,15 +14,15 @@ Structured threat review covering ingestion, ML artifacts, API serving, dashboar
 | **T8. CORS & Security Headers** | Permissive wildcard CORS or clickjacking/MIME sniffing | Explicit allowlist via `RANKER_API_CORS_ORIGINS` (`allow_credentials=False`). Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-Correlation-ID`. | Standard reverse-proxy TLS/HSTS required for internet exposure. |
 | **T9. SSRF / External Download** | Non-HTTPS or unsafe ingestion URLs | `download_dataset()` enforces `https://` scheme only; runtime API/dashboard make zero outbound calls except optional user-configured health probe. | Low. |
 
-## Dependency Vulnerability Audit (`pip-audit`, 98 packages)
+## Dependency Vulnerability Audit (OSV / `pip-audit`)
 
-Executed on 2026-12-29 against the installed `.venv`:
+Verified on 2026-12-29 after upgrading patchable packages and splitting Docker runtime vs dashboard targets:
 
-| Package | Version | Advisory ID | Scope | Remediation |
+| Package | Version | Advisory ID | Status | Scope & Mitigation |
 |---|---|---|---|---|
-| `lightgbm` | `4.7.0` | `CVE-2026-92786` | Runtime | Upgrade when patched release is published / evaluate fallback `logistic_pairwise` |
-| `pillow` | `13.0.0` | `CVE-2026-137940` | Dashboard transitive (via `streamlit`) | Keep API image lean without dashboard extra if not needed; track upstream patch |
-| `pyarrow` | `19.0.1` | `PYSEC-2026-113` | Data/training runtime | Upgrade `pyarrow` floor when patched |
-| `pytest` | `8.4.2` | `PYSEC-2026-1845` | Dev/CI only (not in Docker runtime) | Upgrade `pytest` in dev extra |
+| `pyarrow` | `26.0.1` *(was `19.0.1`)* | `PYSEC-2026-113` | **FIXED** (0 OSV advisories) | Compatible with `streamlit 1.69.0` (`!=25.0.0,<27.0.0`); pinned in `requirements.lock` |
+| `pytest` | `9.2.0` *(was `8.4.2`)* | `PYSEC-2026-1845` | **FIXED** (0 OSV advisories) | Dev/CI only (absent from Docker runtime image) |
+| `lightgbm` | `4.7.0` *(latest PyPI)* | `GHSA-fhjh-xqqj-cjf5` | Open (no upstream fix) | Affects crafted text models during SHAP only; mitigated by SHA-256 `manifest.json`, `:ro` mount, and promoted `logistic_pairwise` bundle not invoking LightGBM at runtime |
+| `pillow` | `13.0.0` *(latest PyPI)* | `GHSA-rr9w-vmjp-9cg9` | Open (no upstream fix) | Dashboard transitive dep only (`ImageMath` unused); **excluded from lean API Docker image** |
 
-> Note: `bandit -r src app pipelines -ll` reported **0 Medium and 0 High** issues.
+> Static analysis (`bandit -r src app pipelines -ll`): **0 Medium and 0 High** issues. `pip check`: **No broken requirements found.**

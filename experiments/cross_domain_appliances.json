@@ -1,0 +1,230 @@
+{
+  "source_domain": "amazon_reviews_2023_all_beauty",
+  "target_domain": "amazon_reviews_2023_appliances",
+  "target_url": "https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw/review_categories/Appliances.jsonl.gz",
+  "archive_sha256": "150f209befceaa6f837abc997065b2d251034bbbda19bebc4ad56dac779730c2",
+  "license": "Public academic research dataset (McAuley Lab, UCSD \u2014 Amazon Reviews 2023)",
+  "raw_rows_scanned": 250000,
+  "sampled_rows_valid": 5992,
+  "unique_products": 350,
+  "distribution_shift": {
+    "all_beauty_mean_rating": 3.989,
+    "appliances_mean_rating": 4.444,
+    "all_beauty_nonzero_helpful_rate": 0.2348,
+    "appliances_nonzero_helpful_rate": 0.1641,
+    "appliances_mean_words": 33.32,
+    "appliances_true_helpful_vs_wc_rho": 0.3858
+  },
+  "zero_shot_shipped_model": {
+    "model_name": "lightgbm_lambdamart",
+    "model_version": "v2.0.0-20261229163514-dfff47",
+    "feature_set": "text_plus_meta",
+    "pred_vs_word_count_rho": 0.8542,
+    "products_evaluated": 350,
+    "metrics": {
+      "mrr": 0.678801,
+      "pairwise_acc": 0.768787,
+      "spearman": 0.332973,
+      "ndcg@5": 0.614744,
+      "ndcg_log@5": 0.616342,
+      "map@5": 0.538162,
+      "precision@5": 0.320571,
+      "recall@5": 0.712823,
+      "ndcg@10": 0.672038,
+      "ndcg_log@10": 0.67515,
+      "map@10": 0.572117,
+      "precision@10": 0.227164,
+      "recall@10": 0.889473
+    },
+    "ci_95": {
+      "mrr": [
+        0.646346,
+        0.713854
+      ],
+      "pairwise_acc": [
+        0.750996,
+        0.7896
+      ],
+      "spearman": [
+        0.310462,
+        0.360871
+      ],
+      "ndcg@5": [
+        0.583614,
+        0.648297
+      ],
+      "ndcg_log@5": [
+        0.585042,
+        0.6494
+      ],
+      "map@5": [
+        0.504099,
+        0.575482
+      ],
+      "precision@5": [
+        0.297714,
+        0.346286
+      ],
+      "recall@5": [
+        0.68016,
+        0.749261
+      ],
+      "ndcg@10": [
+        0.645884,
+        0.700225
+      ],
+      "ndcg_log@10": [
+        0.650652,
+        0.703629
+      ],
+      "map@10": [
+        0.539602,
+        0.607499
+      ],
+      "precision@10": [
+        0.21039,
+        0.24568
+      ],
+      "recall@10": [
+        0.863357,
+        0.912656
+      ]
+    }
+  },
+  "zero_shot_logistic_pairwise": {
+    "feature_set": "text_plus_meta",
+    "pred_vs_word_count_rho": 0.9683,
+    "products_evaluated": 350,
+    "metrics": {
+      "mrr": 0.727322,
+      "pairwise_acc": 0.803197,
+      "spearman": 0.37109,
+      "ndcg@5": 0.657959,
+      "ndcg_log@5": 0.658457,
+      "map@5": 0.585291,
+      "precision@5": 0.328,
+      "recall@5": 0.720954,
+      "ndcg@10": 0.714223,
+      "ndcg_log@10": 0.715755,
+      "map@10": 0.621499,
+      "precision@10": 0.232307,
+      "recall@10": 0.895092
+    },
+    "ci_95": {
+      "mrr": [
+        0.694463,
+        0.759756
+      ],
+      "pairwise_acc": [
+        0.782414,
+        0.824323
+      ],
+      "spearman": [
+        0.346385,
+        0.394416
+      ],
+      "ndcg@5": [
+        0.623251,
+        0.694117
+      ],
+      "ndcg_log@5": [
+        0.623701,
+        0.693911
+      ],
+      "map@5": [
+        0.549635,
+        0.622489
+      ],
+      "precision@5": [
+        0.306557,
+        0.352
+      ],
+      "recall@5": [
+        0.682629,
+        0.762423
+      ],
+      "ndcg@10": [
+        0.68792,
+        0.742597
+      ],
+      "ndcg_log@10": [
+        0.688356,
+        0.743853
+      ],
+      "map@10": [
+        0.589621,
+        0.653816
+      ],
+      "precision@10": [
+        0.21417,
+        0.252001
+      ],
+      "recall@10": [
+        0.871296,
+        0.920269
+      ]
+    }
+  },
+  "target_domain_baselines": {
+    "random_order": {
+      "mrr": 0.3677,
+      "pairwise_acc": 0.491877,
+      "spearman": -0.008549,
+      "ndcg@5": 0.261908,
+      "ndcg_log@5": 0.266824,
+      "map@5": 0.213111,
+      "precision@5": 0.164571,
+      "recall@5": 0.370321,
+      "ndcg@10": 0.382388,
+      "ndcg_log@10": 0.388806,
+      "map@10": 0.274379,
+      "precision@10": 0.164593,
+      "recall@10": 0.71241
+    },
+    "word_count_only": {
+      "mrr": 0.68983,
+      "pairwise_acc": 0.788597,
+      "spearman": 0.360531,
+      "ndcg@5": 0.625393,
+      "ndcg_log@5": 0.626639,
+      "map@5": 0.554788,
+      "precision@5": 0.324571,
+      "recall@5": 0.700359,
+      "ndcg@10": 0.691371,
+      "ndcg_log@10": 0.69296,
+      "map@10": 0.592983,
+      "precision@10": 0.233736,
+      "recall@10": 0.898545
+    },
+    "rating_desc": {
+      "mrr": 0.461375,
+      "pairwise_acc": 0.422698,
+      "spearman": -0.140175,
+      "ndcg@5": 0.342426,
+      "ndcg_log@5": 0.348861,
+      "map@5": 0.30085,
+      "precision@5": 0.204,
+      "recall@5": 0.438517,
+      "ndcg@10": 0.437994,
+      "ndcg_log@10": 0.445365,
+      "map@10": 0.341446,
+      "precision@10": 0.173164,
+      "recall@10": 0.714507
+    },
+    "recency_newest_first": {
+      "mrr": 0.261631,
+      "pairwise_acc": 0.357368,
+      "spearman": -0.186551,
+      "ndcg@5": 0.147943,
+      "ndcg_log@5": 0.154164,
+      "map@5": 0.118555,
+      "precision@5": 0.113143,
+      "recall@5": 0.26037,
+      "ndcg@10": 0.286065,
+      "ndcg_log@10": 0.29373,
+      "map@10": 0.187155,
+      "precision@10": 0.14945,
+      "recall@10": 0.643152
+    }
+  }
+}

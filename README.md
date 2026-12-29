@@ -64,17 +64,28 @@ Evaluated on **225 held-out products (3,773 valid English reviews)** from `All_B
 
 ### Run 2 — Production Exposure-Unbiased Cold-Start (`text_plus_meta`, 38 features — NO votes, NO age)
 
-Selected strictly by **validation NDCG@5** (never peeking at test set):
+Promoted via **5-fold `GroupKFold` CV** across 1,275 dev products (225 test products untouched):
 
-| Model | Val NDCG@5 | Test NDCG@5 [95% CI] | Test NDCG@10 | Test PairAcc | Age Corr |
+| Model | 5-Fold CV NDCG@5 (Mean ± Std) | CV Rank (Wins) | Test NDCG@5 [95% CI] | Test NDCG@10 | Test PairAcc |
 |---|---:|---:|---:|---:|---:|
-| `lightgbm_lambdamart` *(shipped bundle, native TreeSHAP)* | **0.5632** | 0.5418 [0.4982, 0.5876] | 0.6131 | 0.6959 | **-0.0578** |
-| `logistic_pairwise` | 0.5464 | **0.5616** [0.5209, 0.6033] | 0.6274 | **0.7311** | — |
-| `random_forest_pairwise` | 0.5416 | 0.5561 [0.5171, 0.6011] | **0.6324** | 0.7251 | — |
-| `ridge_pointwise` | 0.5459 | 0.5547 [0.5125, 0.5986] | 0.6251 | 0.7217 | — |
-| `lightgbm_regressor` | 0.5446 | 0.5538 [0.5101, 0.5956] | 0.6266 | 0.7286 | — |
+| **`logistic_pairwise`** *(shipped)* | **`0.5629 ± 0.0183`** | **`1.40` (`3/5`)** | **`0.5616`** [0.5209, 0.6033] | `0.6274` | **`0.7311`** |
+| `random_forest_pairwise` | `0.5584 ± 0.0242` | `2.40` (`2/5`) | `0.5561` [0.5171, 0.6011] | **`0.6324`** | `0.7251` |
+| `ridge_pointwise` | `0.5539 ± 0.0198` | `2.80` (`0/5`) | `0.5547` [0.5125, 0.5986] | `0.6251` | `0.7217` |
+| `lightgbm_lambdamart` | `0.5310 ± 0.0137` | `4.40` (`0/5`) | `0.5418` [0.4982, 0.5876] | `0.6131` | `0.6959` |
+| `lightgbm_regressor` | `0.5306 ± 0.0120` | `4.00` (`0/5`) | `0.5538` [0.5101, 0.5956] | `0.6266` | `0.7286` |
 
-> **Honest Variance Observation:** Single-split early-stopped `lightgbm_lambdamart` won validation (`0.5632`) but generalized worse on test (`0.5418`) than regularized `logistic_pairwise` (`0.5616`). With 76.5% zero-vote sparsity, multi-fold `GroupKFold` model selection is the recommended next improvement. See [`MODEL_CARD.md`](MODEL_CARD.md) and [`docs/ml/METHODOLOGY.md`](docs/ml/METHODOLOGY.md).
+### Cross-Domain Zero-Shot Transfer (`All_Beauty` → `Appliances`, 350 unseen products / 5,992 reviews)
+
+| Method | NDCG@5 [95% CI] | NDCG@10 | MRR | PairAcc |
+|---|---:|---:|---:|---:|
+| **`logistic_pairwise`** *(zero-shot)* | **`0.6580`** [0.6233, 0.6941] | **`0.7142`** | **`0.7273`** | **`0.8032`** |
+| `word_count_only` | `0.6254` | `0.6914` | `0.6898` | `0.7886` |
+| `lightgbm_lambdamart` *(zero-shot)* | `0.6147` [0.5836, 0.6483] | `0.6720` | `0.6788` | `0.7688` |
+| `rating_desc` | `0.3424` | `0.4380` | `0.4614` | `0.4227` |
+| `random_order` | `0.2619` | `0.3824` | `0.3677` | `0.4919` |
+| `recency_newest_first` | `0.1479` | `0.2861` | `0.2616` | `0.3574` |
+
+> **Length-Bias Finding & Guard:** Longer reviews genuinely attract more votes (`101+` words avg `14.9×` more votes than `0–15` words), **but** counterfactuals exposed a repetitive-filler vulnerability. A `repetition_spam` guard (`>=25` alpha tokens and `<0.25` unique ratio) blocks stuffed filler (`0.004%` real-data flag rate). See [`experiments/length_bias_analysis.json`](experiments/length_bias_analysis.json) and [`FINAL_ENGINEERING_AUDIT.md`](docs/engineering/FINAL_ENGINEERING_AUDIT.md).
 
 ### Feature Ablation (`logistic_pairwise`, Test Set)
 
@@ -88,16 +99,16 @@ Selected strictly by **validation NDCG@5** (never peeking at test set):
 
 ## Inference Performance
 
-Measured via `python -m pipelines.benchmark_inference --iterations 15` against the verified production artifact bundle:
+Measured via `python -m pipelines.benchmark_inference --iterations 15` against the shipped **`logistic_pairwise`** bundle:
 
 | Batch Size | p50 Latency | p95 Latency | p99 Latency | Throughput |
 |---:|---:|---:|---:|---:|
-| 10 | 34.45 ms | 38.46 ms | 42.59 ms | 286.0 reviews/s |
-| 50 | 68.19 ms | 90.13 ms | 95.40 ms | 698.4 reviews/s |
-| 100 | 99.66 ms | 117.84 ms | 130.62 ms | **970.2 reviews/s** |
-| 200 | 218.88 ms | 286.68 ms | 323.86 ms | 880.6 reviews/s |
+| 10 | 40.17 ms | 54.10 ms | 55.53 ms | 233.6 reviews/s |
+| 50 | 79.17 ms | 136.93 ms | 197.66 ms | 543.3 reviews/s |
+| 100 | 115.80 ms | 245.16 ms | 262.60 ms | 746.5 reviews/s |
+| 200 | 180.16 ms | 232.82 ms | 236.20 ms | **1,054.4 reviews/s** |
 
-20× batch growth incurs only 6.3× latency — confirming linear scaling with zero O(N²) inference pairing.
+20× batch growth incurs only 4.5× latency — confirming linear O(N) scaling with zero O(N²) inference pairing.
 
 ---
 
@@ -149,10 +160,16 @@ docker compose up --build
 ## Testing & Quality Gates
 
 ```bash
+# Reproducible locked install (optional): pip install -r requirements.lock
 ruff check src app pipelines scripts tests
 mypy src app pipelines
 bandit -r src app pipelines -ll
-pytest -v --cov=src --cov=app --cov=pipelines
+pytest -m "not e2e" -v --cov=src --cov=app --cov=pipelines
+
+# Playwright real Chromium E2E test
+pip install -e ".[dashboard,dev,e2e]"
+playwright install chromium
+pytest tests/e2e -v
 ```
 
 ---

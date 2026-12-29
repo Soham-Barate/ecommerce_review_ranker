@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "model_version": "v2.0.0-20261229163514-dfff47",
-  "model_name": "lightgbm_lambdamart",
-  "model_family": "listwise",
+  "model_version": "v2.0.0-20261229170205-a1db23",
+  "model_name": "logistic_pairwise",
+  "model_family": "pairwise",
   "feature_set_name": "text_plus_meta",
   "feature_names": [
     "word_count",
@@ -47,10 +47,10 @@
   "target_definition": "cold_start_helpful_votes_log1p_and_graded_0_3",
   "reference_date": "2023-10-01",
   "random_seed": 42,
-  "git_commit": "91baa5e",
+  "git_commit": "f038b5f",
   "dataset_name": "amazon_reviews_2023_all_beauty",
   "dataset_sha256": "01c2d2c1674880af6be0fd37af08101ff10a8ce15051fe46a970e62591976b0e",
-  "created_at_utc": "2026-12-29T16:35:15.123458+00:00",
+  "created_at_utc": "2026-12-29T17:02:05.739558+00:00",
   "environment": {
     "python": "3.12.16",
     "numpy": "2.6.0",
@@ -59,23 +59,23 @@
     "lightgbm": "4.7.0"
   },
   "metrics_summary": {
-    "mrr": 0.639578,
-    "pairwise_acc": 0.695865,
-    "spearman": 0.266413,
-    "ndcg@5": 0.541798,
-    "ndcg_log@5": 0.552664,
-    "map@5": 0.493621,
-    "precision@5": 0.343111,
-    "recall@5": 0.624263,
-    "ndcg@10": 0.613105,
-    "ndcg_log@10": 0.621846,
-    "map@10": 0.524249,
-    "precision@10": 0.271869,
-    "recall@10": 0.822857
+    "mrr": 0.645271,
+    "pairwise_acc": 0.731149,
+    "spearman": 0.307171,
+    "ndcg@5": 0.561568,
+    "ndcg_log@5": 0.570764,
+    "map@5": 0.506773,
+    "precision@5": 0.352,
+    "recall@5": 0.639802,
+    "ndcg@10": 0.627408,
+    "ndcg_log@10": 0.635831,
+    "map@10": 0.535637,
+    "precision@10": 0.274981,
+    "recall@10": 0.840224
   },
   "files_sha256": {
-    "ranker.joblib": "104ec91d34419f71339144054e56f42f1e55d5f2c6604d106240543cedaed4d9",
-    "feature_transformer.joblib": "e2479fbef25a6500ba4d31f0e5ea92162395cf05b1579711755d8acc8b19de58",
+    "ranker.joblib": "43c2f9293e336f0aca4771b2ed1a685f8c05cd7eb9a18a393383b605191c5a1b",
+    "feature_transformer.joblib": "3842963acece420f7191dc8077d588a734af2c07b8b0a3198a11dd99104262ce",
     "gibberish_detector.json": "cc0c2bb2a20587cb7484a2daaa7ce2f095672fd2f711f6473513846b6f04f426"
   }
 }

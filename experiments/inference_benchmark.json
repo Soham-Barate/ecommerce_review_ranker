@@ -1,42 +1,42 @@
 {
-  "model_version": "v2.0.0-20261229163514-dfff47",
-  "model_name": "lightgbm_lambdamart",
+  "model_version": "v2.0.0-20261229170205-a1db23",
+  "model_name": "logistic_pairwise",
   "benchmarks": [
     {
       "batch_size": 10,
       "iterations": 15,
-      "p50_ms": 34.45,
-      "p95_ms": 38.46,
-      "p99_ms": 42.59,
-      "mean_ms": 34.97,
-      "reviews_per_sec": 286.0
+      "p50_ms": 40.17,
+      "p95_ms": 54.1,
+      "p99_ms": 55.53,
+      "mean_ms": 42.81,
+      "reviews_per_sec": 233.6
     },
     {
       "batch_size": 50,
       "iterations": 15,
-      "p50_ms": 68.19,
-      "p95_ms": 90.13,
-      "p99_ms": 95.4,
-      "mean_ms": 71.59,
-      "reviews_per_sec": 698.4
+      "p50_ms": 79.17,
+      "p95_ms": 136.93,
+      "p99_ms": 197.66,
+      "mean_ms": 92.03,
+      "reviews_per_sec": 543.3
     },
     {
       "batch_size": 100,
       "iterations": 15,
-      "p50_ms": 99.66,
-      "p95_ms": 117.84,
-      "p99_ms": 130.62,
-      "mean_ms": 103.07,
-      "reviews_per_sec": 970.2
+      "p50_ms": 115.8,
+      "p95_ms": 245.16,
+      "p99_ms": 262.6,
+      "mean_ms": 133.95,
+      "reviews_per_sec": 746.5
     },
     {
       "batch_size": 200,
       "iterations": 15,
-      "p50_ms": 218.88,
-      "p95_ms": 286.68,
-      "p99_ms": 323.86,
-      "mean_ms": 227.11,
-      "reviews_per_sec": 880.6
+      "p50_ms": 180.16,
+      "p95_ms": 232.82,
+      "p99_ms": 236.2,
+      "mean_ms": 189.68,
+      "reviews_per_sec": 1054.4
     }
   ]
 }
