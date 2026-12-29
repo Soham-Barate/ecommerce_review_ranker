@@ -43,17 +43,24 @@ class JsonLogFormatter(logging.Formatter):
         return json.dumps(payload, default=str)
 
 
+class _CorrelationFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.correlation_id = correlation_id_ctx.get()
+        return True
+
+
 def configure_logging(level: str = "INFO", json_format: bool = True) -> None:
     """Configure root logger cleanly without duplicate handlers."""
     root = logging.getLogger()
     root.setLevel(level.upper())
     handler = logging.StreamHandler(sys.stdout)
+    handler.addFilter(_CorrelationFilter())
     if json_format:
         handler.setFormatter(JsonLogFormatter())
     else:
         handler.setFormatter(
             logging.Formatter(
-                "%(asctime)s | %(levelname)s | %(name)s | cid=%(message)s"
+                "%(asctime)s | %(levelname)s | %(name)s | cid=%(correlation_id)s | %(message)s"
             )
         )
     root.handlers.clear()

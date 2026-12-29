@@ -196,3 +196,29 @@ def test_malformed_empty_duplicate_oversized_requests(trained_test_artifacts: Pa
         )
         assert huge.status_code == 413
         assert huge.json()["error_code"] == "payload_too_large"
+
+
+def test_chunked_body_and_invalid_content_length_rejected(trained_test_artifacts: Path) -> None:
+    with _make_client(trained_test_artifacts, max_bytes=1024) as client:
+        # Invalid Content-Length header rejected with 400
+        bad_hdr = client.post(
+            "/v1/rank",
+            content=b'{"reviews":[]}',
+            headers={"Content-Type": "application/json", "Content-Length": "not-an-int"},
+        )
+        assert bad_hdr.status_code == 400
+        assert bad_hdr.json()["error_code"] == "invalid_content_length"
+
+        # Streaming/chunked body without Content-Length exceeding 1024 bytes rejected with 413
+        def gen():
+            yield b'{"reviews":[{"review_id":"r1","product_id":"P1","review_text":"'
+            yield b"x" * 1500
+            yield b'"}]}'
+
+        chunked = client.post(
+            "/v1/rank",
+            content=gen(),
+            headers={"Content-Type": "application/json"},
+        )
+        assert chunked.status_code == 413
+        assert chunked.json()["error_code"] == "payload_too_large"

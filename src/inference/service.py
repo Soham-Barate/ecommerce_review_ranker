@@ -258,6 +258,8 @@ class InferenceService:
                 reason = "empty_text"
             elif bool(rec["is_gibberish"]):
                 reason = "gibberish_detected"
+            elif bool(rec.get("is_repetition_spam", False)):
+                reason = "repetition_spam"
             elif not bool(rec["is_english"]):
                 reason = f"non_english:{rec['detected_lang']}"
             else:

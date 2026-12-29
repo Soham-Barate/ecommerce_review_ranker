@@ -60,6 +60,7 @@ class PreprocessedReview:
     is_english: bool
     is_gibberish: bool
     gibberish_score: float
+    is_repetition_spam: bool
     has_profanity: bool
     is_empty: bool
     is_valid_for_ranking: bool
@@ -143,6 +144,7 @@ class TextPreprocessor:
                 is_english=False,
                 is_gibberish=False,
                 gibberish_score=0.0,
+                is_repetition_spam=False,
                 has_profanity=False,
                 is_empty=True,
                 is_valid_for_ranking=False,
@@ -157,6 +159,7 @@ class TextPreprocessor:
                 is_english=False,
                 is_gibberish=False,
                 gibberish_score=0.0,
+                is_repetition_spam=False,
                 has_profanity=False,
                 is_empty=True,
                 is_valid_for_ranking=False,
@@ -171,6 +174,11 @@ class TextPreprocessor:
                 gib_score = float(self.gibberish_detector.score(normalized))
                 is_gibberish = bool(self.gibberish_detector.is_gibberish(normalized))
 
+        alpha_tokens = _ALPHA_TOKEN_RE.findall(normalized.lower())
+        is_repetition_spam = (
+            len(alpha_tokens) >= 25
+            and (len(set(alpha_tokens)) / len(alpha_tokens)) < 0.25
+        )
         has_profanity = _contains_profanity_fast(normalized)
         cleaned = self.clean_text(normalized)
 
@@ -181,9 +189,10 @@ class TextPreprocessor:
             is_english=is_english,
             is_gibberish=is_gibberish,
             gibberish_score=round(gib_score, 4),
+            is_repetition_spam=is_repetition_spam,
             has_profanity=has_profanity,
             is_empty=False,
-            is_valid_for_ranking=bool(is_english and not is_gibberish),
+            is_valid_for_ranking=bool(is_english and not is_gibberish and not is_repetition_spam),
         )
 
     def preprocess_batch(self, texts: list[str | None]) -> list[PreprocessedReview]:

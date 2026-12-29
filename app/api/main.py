@@ -97,7 +97,7 @@ def create_app(
         token = correlation_id_ctx.set(cid)
         t0 = time.perf_counter()
 
-        # Enforce request body byte limit cleanly before parsing
+        # Enforce request body byte limit cleanly before parsing (including chunked requests)
         content_length = request.headers.get("content-length")
         if content_length is not None:
             try:
@@ -113,7 +113,34 @@ def create_app(
                         headers={"X-Correlation-ID": cid},
                     )
             except ValueError:
-                pass
+                correlation_id_ctx.reset(token)
+                return JSONResponse(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    content=ErrorResponse(
+                        error_code="invalid_content_length",
+                        message="Invalid Content-Length header.",
+                        correlation_id=cid,
+                    ).model_dump(),
+                    headers={"X-Correlation-ID": cid},
+                )
+        elif request.method in {"POST", "PUT", "PATCH"}:
+            body_chunks: list[bytes] = []
+            total_bytes = 0
+            async for chunk in request.stream():
+                total_bytes += len(chunk)
+                if total_bytes > cfg.api_max_request_bytes:
+                    correlation_id_ctx.reset(token)
+                    return JSONResponse(
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        content=ErrorResponse(
+                            error_code="payload_too_large",
+                            message=f"Request exceeds maximum size of {cfg.api_max_request_bytes} bytes.",
+                            correlation_id=cid,
+                        ).model_dump(),
+                        headers={"X-Correlation-ID": cid},
+                    )
+                body_chunks.append(chunk)
+            request._body = b"".join(body_chunks)
 
         try:
             response = await call_next(request)

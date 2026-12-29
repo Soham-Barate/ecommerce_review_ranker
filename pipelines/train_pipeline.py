@@ -284,11 +284,17 @@ def run_training_pipeline(
             test_metrics["pairwise_acc"],
         )
 
-    # Select winner strictly by VALIDATION NDCG@5 (never select on test set!)
-    best_model_name = max(
-        model_results.keys(),
-        key=lambda m: float(model_results[m]["val"]["metrics"]["ndcg@5"]),
-    )
+    # Select winner strictly by 5-fold GroupKFold CV promotion (if configured) or val NDCG@5 (never test set!)
+    promoted = eval_cfg.get("promoted_model")
+    if promoted and str(promoted) in trained_models:
+        best_model_name = str(promoted)
+        selection_criterion = "5fold_groupkfold_cv_ndcg@5"
+    else:
+        best_model_name = max(
+            model_results.keys(),
+            key=lambda m: float(model_results[m]["val"]["metrics"]["ndcg@5"]),
+        )
+        selection_criterion = "validation_ndcg@5"
     best_ranker = trained_models[best_model_name]
 
     # Feature ablation using winner's model family
@@ -363,7 +369,7 @@ def run_training_pipeline(
         },
         "environment": manifest.environment | {"platform": platform.platform()},
         "selected_model": best_model_name,
-        "selection_criterion": "validation_ndcg@5",
+        "selection_criterion": selection_criterion,
         "feature_set": default_fs_name,
         "n_features": len(default_cols),
         "gibberish_threshold": gib_detector.threshold,

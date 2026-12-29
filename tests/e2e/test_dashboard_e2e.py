@@ -59,8 +59,12 @@ def test_streamlit_dashboard_renders_and_switches_tabs() -> None:
         assert ready, "Streamlit server did not become healthy in time"
 
         page_errors: list[str] = []
+        exec_path = os.environ.get("PLAYWRIGHT_EXECUTABLE_PATH")
+        launch_kwargs: dict[str, object] = {"headless": True}
+        if exec_path:
+            launch_kwargs["executable_path"] = exec_path
         with pw.sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(**launch_kwargs)
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.on("pageerror", lambda err: page_errors.append(str(err)))
 
@@ -76,6 +80,7 @@ def test_streamlit_dashboard_renders_and_switches_tabs() -> None:
             for tab_name, expected_heading in [
                 ("Model Performance", "Model Performance, Baselines & Bias Diagnostics"),
                 ("Data Quality", "Data Provenance, Quality Profile & Gates"),
+                ("Experiments", "Versioned Experiment Registry"),
                 ("System Health", "System Health, Artifact Integrity & Latency Benchmarks"),
             ]:
                 page.get_by_role("tab", name=tab_name).click()

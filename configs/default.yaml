@@ -66,6 +66,8 @@ evaluation:
   bootstrap_samples: 500
   confidence_level: 0.95
   random_seed: 42
+  # Selected via 5-fold GroupKFold CV on dev products (mean NDCG@5=0.5629, rank=1.40, 3/5 wins; test untouched)
+  promoted_model: logistic_pairwise
 
 models:
   lightgbm_lambdamart:
