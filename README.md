@@ -1,116 +1,169 @@
-# Ecommerce Review Relevance Ranking & Sentiment Intelligence System
+# Ecommerce Review Ranker (v2.0)
 
-![Status](https://img.shields.io/badge/Status-Development-blue)
-![Python](https://img.shields.io/badge/Python-3.9%2B-green)
-![License](https://img.shields.io/badge/License-MIT-purple)
+[![CI Quality Gates](https://img.shields.io/badge/CI-ruff%20%7C%20mypy%20%7C%20bandit%20%7C%20pytest-2563eb)](#testing--quality-gates)
+[![Python](https://img.shields.io/badge/Python-3.12-059669)](pyproject.toml)
+[![License](https://img.shields.io/badge/License-MIT-475569)](LICENSE)
 
-**A production-grade, research-backed Machine Learning system for ranking ecommerce reviews using Pairwise Learning to Rank (LTR), Sentiment Analysis, and NLP-based feature engineering.**
+**A leakage-safe, reproducible Learning-to-Rank (LTR) system for cold-start ecommerce review helpfulness ranking — trained and audited on 24,689 real Amazon Reviews 2023 (`All_Beauty`) reviews across 1,500 products.**
 
----
-
-## 📖 Table of Contents
-1. [Project Overview](#-project-overview)
-2. [Problem Statement](#-problem-statement)
-3. [Architecture](#-architecture)
-4. [Methodology](#-methodology)
-5. [Installation & Usage](#-installation--usage)
-6. [API Reference](#-api-reference)
+> **Rehabilitation Note (v1.0 → v2.0):** This repository was completely re-engineered on branch `engineering/complete-rehabilitation` after a forensic audit uncovered target leakage (`log_votes` inside both target and features), pairwise train/test leakage, synthetic-only training data, an unreachable gibberish threshold (`-100.0`), dense TF-IDF materialization, O(N²) inference pairing, broken API readiness masking, and raw exception disclosure. See [`docs/engineering/REPOSITORY_AUDIT.md`](docs/engineering/REPOSITORY_AUDIT.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
-## 🎯 Project Overview
-
-In the ecommerce domain, a single product can have thousands of reviews. Users rarely scroll past the first few. Therefore, **Review Ranking** is critical—it determines which reviews a user sees first. A naive approach sorts by "Most Recent" or "Highest Rated", but this often hides detailed, helpful, or balanced reviews behind one-line 5-star praise or 1-star rants.
-
-This system implements a **Learning to Rank (LTR)** approach, specifically **Pairwise Ranking**, to intelligently order reviews based on their estimated "helpfulness" and "relevance". It combines advanced text preprocessing, gibberish detection, and sentiment analysis to identify high-quality content.
-
----
-
-## 🔍 Problem Understanding & Literature Survey
-
-### Why Review Ranking Matters
-- **Conversion Rate**: Higher quality reviews displayed prominently increase user trust and conversion.
-- **Information Retrieval**: Users want to extract key info (pros/cons) quickly without wading through low-effort content.
-- **Bias Mitigation**: Simple "Vote" sorting is biased by "First Mover Advantage" (early reviews get more votes). LTR models can predict helpfulness for *new* reviews instantly.
-
-### Traditional vs. Learning to Rank
-- **Heuristic (Traditional)**: Sort by `helpful_votes` or `rating`. Flawed because new reviews have 0 votes.
-- **Pointwise LTR**: Regress a score (0-1) for each review independent of others. Good, but doesn't capture relative order well.
-- **Pairwise LTR** (Our Approach): Classify which of two reviews is "better". The model minimizes the number of disordered pairs. This is the industry standard for search and ranking (e.g., RankNet, LambdaMART).
-- **Listwise LTR**: Optimizes the entire list order directly (e.g., NDCG). Computationally expensive.
-
-### Why Pairwise Ranking?
-Pairwise ranking is a practical balance between performance and complexity. By training a model to answer "Is Review A more helpful than Review B?", we can derive a global ranking even for reviews with similar feature sets.
-
-### The Role of Sentiment & Textual Richness
-- **Sentiment**: Extremely positive/negative reviews are often biased. Balanced or nuanced reviews often contain more information.
-- **Textual Richness**: Length, readability (Flesch-Kincaid), and vocabulary diversity (TF-IDF unique ratio) are strong proxies for review effort and quality.
-
----
-
-## 🏗 Architecture
+## Architecture
 
 ```mermaid
-graph TD
-    A[Raw Reviews] --> B(Preprocessing Pipeline);
-    B --> C{Gibberish & Profanity Filter};
-    C -- Valid --> D[Feature Engineering];
-    C -- Garbage --> Z[Discard];
-    D --> E[Sentiment Analysis];
-    D --> F[Relevance Features];
-    E & F --> G[Pairwise Transformer];
-    G --> H[Random Forest Ranker];
-    H --> I[Sorted Review List];
-    I --> J[Production API];
+flowchart LR
+    A["Amazon Reviews 2023<br/>(All_Beauty.jsonl.gz)"] --> B["pipelines/ingest.py<br/>SHA-256 · Dedup · Sample"]
+    B --> C["DuckDB + Parquet<br/>(data/processed/)"]
+    C --> D["src/validation/<br/>Quality Profiler + Hard Gates"]
+    D --> E["GroupShuffleSplit<br/>(product_id disjoint)"]
+    E --> F["Calibrated Markov<br/>+ Fast Lang/Profanity"]
+    F --> G["Sparse FeatureTransformer<br/>(Fit on Train Only)"]
+    G --> H["Model Suite & Baselines<br/>(Ridge · Logistic · RF · LGB · LambdaMART)"]
+    H --> I["artifacts/<br/>manifest.json + SHA-256"]
+    I --> J["src/inference/service.py<br/>O(N) · Product Isolation · TreeSHAP"]
+    J --> K["FastAPI<br/>/health/live · /health/ready · /v1/rank"]
+    J --> L["Streamlit<br/>6-Tab Analytical Workbench"]
 ```
 
----
-
-## 🚀 Methodology
-
-### Phase 1: Preprocessing (The Cleaner)
-- **Language Detection**: Filter non-English.
-- **Gibberish Detection**: Markov-chain based model to flag random keystrokes (e.g., "asdf jkl").
-- **Profanity Filter**: Clean toxic content.
-- **Text Normalization**: Lemmatization, stopword removal.
-
-### Phase 2: Feature Engineering (The Intelligence)
-- **Sentiment**: Polarity (-1 to 1) and Subjectivity.
-- **Readability**: Flesch reading ease score.
-- **Review Age**: Correcting for vote accumulation over time.
-- **TF-IDF**: Capturing information density.
-
-### Phase 3: Modeling (The Ranker)
-- **Target**: `Relevance Score` derived from `helpful_votes`, `total_votes`, and `rating`.
-- **Approach**: Transform single review features $X_A, X_B$ into interaction features $X_{diff} = X_A - X_B$.
-- **Model**: Random Forest Classifier trained to predict if $A > B$.
+See [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) for architectural decision records and trade-offs (including why DuckDB + Parquet was chosen over Spark/Kafka/Airflow).
 
 ---
 
-## 🛠 Installation & Usage
+## Problem Formulation & Scientific Integrity
 
-### Prerequisites
-- Python 3.9+
-- Pip
-- Virtual Environment (recommended)
+- **Objective:** Rank reviews **within a single product** by predicted community helpfulness **at submission time (cold start)**, when community votes are **unknown**.
+- **Strict Target Separation:** `helpful_votes` (and every derived target/ratio column) is prohibited from model features by [`assert_no_target_leakage()`](src/features/engineering.py) and rejected by the API (`extra="forbid"`).
+- **Leakage-Safe Splitting:** Original review records are split by `product_id` (`70/15/15`, `GroupShuffleSplit`) **before** fitting the gibberish detector, fitting TF-IDF, or constructing training pairs — zero product or review overlap.
+- **Exposure-Bias Discovery & Mitigation:** Our feature ablation revealed that including `review_age_days` produced a strong jump in offline NDCG@5 (`0.5616 → 0.6130`), **but** drove a `0.8521` Spearman correlation between predicted score and review age (first-mover advantage). Consequently, the shipped production model uses **`text_plus_meta`** (38 features, excluding **both votes and age**), cutting age correlation to **`-0.0578`** so newly posted, high-quality reviews compete fairly.
 
-### Setup
+---
+
+## Real Benchmark Results (Amazon Reviews 2023 — Unseen Products)
+
+Evaluated on **225 held-out products (3,773 valid English reviews)** from `All_Beauty` (`701,528` raw rows scanned, `24,689` curated across `1,500` products). All metrics computed per product and macro-averaged with 500-sample bootstrap 95% confidence intervals.
+
+### Run 1 — Exposure-Aware Ablation Reference (`full_cold_start`, 40 features incl. review age)
+
+| Method | Type | Test NDCG@5 [95% CI] | Test NDCG@10 | MAP@5 | MRR | PairAcc | Spearman ρ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `helpful_votes` *(unavailable at cold-start)* | Oracle Ref | 1.0000 [1.0000, 1.0000] | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| `logistic_pairwise` | ML (Winner) | **0.6130** [0.5726, 0.6577] | **0.6753** | **0.5683** | 0.6880 | **0.7754** | **0.3684** |
+| `random_forest_pairwise` | ML | 0.5947 [0.5545, 0.6437] | 0.6656 | 0.5576 | **0.6941** | 0.7590 | 0.3473 |
+| `ridge_pointwise` | ML | 0.5892 [0.5507, 0.6336] | 0.6566 | 0.5391 | 0.6704 | 0.7498 | 0.3344 |
+| `lightgbm_regressor` | ML | 0.5793 [0.5383, 0.6218] | 0.6496 | 0.5248 | 0.6559 | 0.7508 | 0.3340 |
+| `lightgbm_lambdamart` | ML | 0.5433 [0.5030, 0.5899] | 0.6232 | 0.4890 | 0.6397 | 0.7225 | 0.3004 |
+| `oldest_first_exposure_check` | Baseline | 0.5373 [0.4983, 0.5811] | 0.6106 | 0.4877 | 0.6425 | 0.7238 | 0.2992 |
+| `word_count_length_only` | Baseline | 0.5287 [0.4886, 0.5714] | 0.6093 | 0.4911 | 0.6370 | 0.7089 | 0.2782 |
+| `tfidf_sum_richness` | Baseline | 0.4975 [0.4551, 0.5458] | 0.5830 | 0.4595 | 0.6000 | 0.6824 | 0.2441 |
+| `rating_desc` | Baseline | 0.4278 [0.3818, 0.4725] | 0.5136 | 0.3923 | 0.5660 | 0.4815 | -0.0516 |
+| `rating_asc_critical_first` | Baseline | 0.4114 [0.3726, 0.4602] | 0.5013 | 0.3692 | 0.5212 | 0.5185 | 0.0516 |
+| `random_order` | Baseline | 0.3062 [0.2709, 0.3462] | 0.4262 | 0.2552 | 0.4332 | 0.5225 | 0.0188 |
+| `recency_newest_first` | Baseline | 0.1089 [0.0855, 0.1314] | 0.2668 | 0.0863 | 0.2145 | 0.2762 | -0.2992 |
+
+### Run 2 — Production Exposure-Unbiased Cold-Start (`text_plus_meta`, 38 features — NO votes, NO age)
+
+Selected strictly by **validation NDCG@5** (never peeking at test set):
+
+| Model | Val NDCG@5 | Test NDCG@5 [95% CI] | Test NDCG@10 | Test PairAcc | Age Corr |
+|---|---:|---:|---:|---:|---:|
+| `lightgbm_lambdamart` *(shipped bundle, native TreeSHAP)* | **0.5632** | 0.5418 [0.4982, 0.5876] | 0.6131 | 0.6959 | **-0.0578** |
+| `logistic_pairwise` | 0.5464 | **0.5616** [0.5209, 0.6033] | 0.6274 | **0.7311** | — |
+| `random_forest_pairwise` | 0.5416 | 0.5561 [0.5171, 0.6011] | **0.6324** | 0.7251 | — |
+| `ridge_pointwise` | 0.5459 | 0.5547 [0.5125, 0.5986] | 0.6251 | 0.7217 | — |
+| `lightgbm_regressor` | 0.5446 | 0.5538 [0.5101, 0.5956] | 0.6266 | 0.7286 | — |
+
+> **Honest Variance Observation:** Single-split early-stopped `lightgbm_lambdamart` won validation (`0.5632`) but generalized worse on test (`0.5418`) than regularized `logistic_pairwise` (`0.5616`). With 76.5% zero-vote sparsity, multi-fold `GroupKFold` model selection is the recommended next improvement. See [`MODEL_CARD.md`](MODEL_CARD.md) and [`docs/ml/METHODOLOGY.md`](docs/ml/METHODOLOGY.md).
+
+### Feature Ablation (`logistic_pairwise`, Test Set)
+
+| Feature Set | Features | NDCG@5 | NDCG@10 | PairAcc | Spearman ρ |
+|---|---:|---:|---:|---:|---:|
+| `text_only` | 33 | 0.5320 | 0.6092 | 0.7151 | 0.2845 |
+| `text_plus_meta` *(production)* | 38 | 0.5616 | 0.6274 | 0.7311 | 0.3072 |
+| `full_cold_start` *(incl. age bias)* | 40 | 0.6130 | 0.6753 | 0.7754 | 0.3684 |
+
+---
+
+## Inference Performance
+
+Measured via `python -m pipelines.benchmark_inference --iterations 15` against the verified production artifact bundle:
+
+| Batch Size | p50 Latency | p95 Latency | p99 Latency | Throughput |
+|---:|---:|---:|---:|---:|
+| 10 | 34.45 ms | 38.46 ms | 42.59 ms | 286.0 reviews/s |
+| 50 | 68.19 ms | 90.13 ms | 95.40 ms | 698.4 reviews/s |
+| 100 | 99.66 ms | 117.84 ms | 130.62 ms | **970.2 reviews/s** |
+| 200 | 218.88 ms | 286.68 ms | 323.86 ms | 880.6 reviews/s |
+
+20× batch growth incurs only 6.3× latency — confirming linear scaling with zero O(N²) inference pairing.
+
+---
+
+## Quickstart
+
 ```bash
-git clone https://github.com/yourusername/ecommerce_review_ranker.git
+git clone https://github.com/Soham-Barate/ecommerce_review_ranker.git
 cd ecommerce_review_ranker
-pip install -r requirements.txt
+git checkout engineering/complete-rehabilitation
+
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dashboard,dev]"
+
+# 1. Ingest real Amazon Reviews 2023 (All_Beauty) into DuckDB + Parquet
+python -m pipelines.ingest --config configs/default.yaml
+
+# 2. Train, compare baselines, run ablations & save verified artifacts
+python -m pipelines.train_pipeline --config configs/default.yaml
+
+# 3. Verify artifacts & run portable API demo
+python scripts/smoke_test.py
+python scripts/demo.py
+
+# 4. Serve API (FastAPI) & Analytical Dashboard (Streamlit)
+uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+streamlit run app/dashboard/streamlit_app.py --server.port 8501
 ```
 
-### Running the Streamlit Frontend
+Or run both hardened non-root services via Docker Compose:
+
 ```bash
-streamlit run app/streamlit_app.py
+docker compose up --build
 ```
 
-### Running the Inference API
-```bash
-uvicorn app.inference_api:app --reload
-```
 ---
 
-## 📄 License
-MIT
+## API Reference
+
+| Method | Path | Behavior |
+|---|---|---|
+| `GET` | `/health/live` | Liveness probe (`200 {"status": "alive"}`) |
+| `GET` | `/health/ready` | Readiness probe (`200` if verified model loaded, **`503`** otherwise) |
+| `GET` | `/health` | Backward-compatible alias of `/health/ready` |
+| `POST` | `/v1/rank` | Strict single-product ranking (`400` on mixed products unless `group_by_product: true`, `413` oversized, `422` invalid/extra fields incl. `helpful_votes`) |
+
+---
+
+## Testing & Quality Gates
+
+```bash
+ruff check src app pipelines scripts tests
+mypy src app pipelines
+bandit -r src app pipelines -ll
+pytest -v --cov=src --cov=app --cov=pipelines
+```
+
+---
+
+## Documentation Index
+
+- **ML & Data:** [`MODEL_CARD.md`](MODEL_CARD.md) · [`docs/ml/METHODOLOGY.md`](docs/ml/METHODOLOGY.md) · [`docs/data/DATA_DICTIONARY.md`](docs/data/DATA_DICTIONARY.md) · [`docs/data/DATA_PROVENANCE.md`](docs/data/DATA_PROVENANCE.md)
+- **Architecture & Ops:** [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) · [`docs/engineering/DEPLOYMENT.md`](docs/engineering/DEPLOYMENT.md) · [`docs/engineering/TEST_STRATEGY.md`](docs/engineering/TEST_STRATEGY.md)
+- **Security & Audits:** [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) · [`docs/engineering/REPOSITORY_AUDIT.md`](docs/engineering/REPOSITORY_AUDIT.md) · [`docs/engineering/TECHNICAL_DEBT_REGISTER.md`](docs/engineering/TECHNICAL_DEBT_REGISTER.md) · [`docs/engineering/FINAL_ENGINEERING_AUDIT.md`](docs/engineering/FINAL_ENGINEERING_AUDIT.md)
+- **Contribution & History:** [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CHANGELOG.md`](CHANGELOG.md)
+
+## License
+
+MIT — see [`LICENSE`](LICENSE). Raw Amazon Reviews 2023 data is fetched independently under its academic research terms (McAuley Lab, UCSD).

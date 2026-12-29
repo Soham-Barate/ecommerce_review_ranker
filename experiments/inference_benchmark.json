@@ -1,0 +1,42 @@
+{
+  "model_version": "v2.0.0-20261229163514-dfff47",
+  "model_name": "lightgbm_lambdamart",
+  "benchmarks": [
+    {
+      "batch_size": 10,
+      "iterations": 15,
+      "p50_ms": 34.45,
+      "p95_ms": 38.46,
+      "p99_ms": 42.59,
+      "mean_ms": 34.97,
+      "reviews_per_sec": 286.0
+    },
+    {
+      "batch_size": 50,
+      "iterations": 15,
+      "p50_ms": 68.19,
+      "p95_ms": 90.13,
+      "p99_ms": 95.4,
+      "mean_ms": 71.59,
+      "reviews_per_sec": 698.4
+    },
+    {
+      "batch_size": 100,
+      "iterations": 15,
+      "p50_ms": 99.66,
+      "p95_ms": 117.84,
+      "p99_ms": 130.62,
+      "mean_ms": 103.07,
+      "reviews_per_sec": 970.2
+    },
+    {
+      "batch_size": 200,
+      "iterations": 15,
+      "p50_ms": 218.88,
+      "p95_ms": 286.68,
+      "p99_ms": 323.86,
+      "mean_ms": 227.11,
+      "reviews_per_sec": 880.6
+    }
+  ]
+}

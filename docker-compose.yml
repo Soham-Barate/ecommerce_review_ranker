@@ -1,0 +1,63 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ecommerce-review-ranker:2.0.0
+    environment:
+      RANKER_ENVIRONMENT: production
+      RANKER_LOG_LEVEL: INFO
+      RANKER_LOG_JSON: "true"
+      RANKER_API_VERIFY_CHECKSUMS: "true"
+      RANKER_API_FAIL_FAST_ON_STARTUP: "true"
+      RANKER_API_CORS_ORIGINS: '["http://localhost:8501"]'
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ecommerce-review-ranker:2.0.0
+    command:
+      [
+        "streamlit",
+        "run",
+        "app/dashboard/streamlit_app.py",
+        "--server.address=0.0.0.0",
+        "--server.port=8501",
+        "--server.headless=true",
+      ]
+    environment:
+      RANKER_ENVIRONMENT: production
+      RANKER_API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./experiments:/app/experiments:ro
+      - ./data/processed:/app/data/processed:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
