@@ -12,6 +12,7 @@ Tabs:
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -20,8 +21,13 @@ import duckdb
 import pandas as pd
 import requests
 import streamlit as st
-from src.inference.service import InferenceService
-from src.settings import PROJECT_ROOT, get_settings
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from src.inference.service import InferenceService  # noqa: E402
+from src.settings import PROJECT_ROOT, get_settings  # noqa: E402
 
 st.set_page_config(
     page_title="Ecommerce Review Ranker — Analytical Workbench",
